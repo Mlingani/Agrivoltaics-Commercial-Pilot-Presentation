@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Umbane Agrivoltaics Commercial Pilot</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Playfair+Display:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-alt: #151d2e;
+  --accent-green: #22c55e;
+  --accent-green-dim: rgba(34,197,94,0.15);
+  --accent-amber: #f59e0b;
+  --accent-amber-dim: rgba(245,158,11,0.12);
+  --accent-blue: #3b82f6;
+  --accent-blue-dim: rgba(59,130,246,0.12);
+  --accent-rose: #f43f5e;
+  --accent-rose-dim: rgba(244,63,94,0.12);
+  --accent-violet: #8b5cf6;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-dim: #475569;
+  --border: rgba(148,163,184,0.08);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width:100%; height:100%;
+  overflow:hidden;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* SIDEBAR NAV */
+#sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 260px;
+  background: rgba(10,14,23,0.97);
+  border-right: 1px solid var(--border);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  backdrop-filter: blur(20px);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+#sidebar.collapsed { transform: translateX(-260px); }
+
+#sidebar-header {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+#sidebar-header h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-green);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+#sidebar-header p {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 6px;
+  letter-spacing: 0.3px;
+}
+
+#chapter-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 0;
+}
+
+.chapter-item {
+  padding: 11px 24px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  border-left: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.4;
+}
+
+.chapter-item:hover {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.03);
+}
+
+.chapter-item.active {
+  color: var(--accent-green);
+  border-left-color: var(--accent-green);
+  background: var(--accent-green-dim);
+  font-weight: 500;
+}
+
+.chapter-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.chapter-item.active .chapter-num { color: var(--accent-green); }
+
+/* SLIDE COUNTER */
+#slide-counter {
+  position: fixed;
+  top: 24px; right: 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  color: var(--text-dim);
+  z-index: 200;
+  background: rgba(10,14,23,0.7);
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+
+#slide-counter span { color: var(--text-primary); font-weight: 500; }
+
+/* PROGRESS BAR */
+#progress-bar {
+  position: fixed;
+  bottom: 0; left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+  z-index: 200;
+  transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  border-radius: 0 2px 0 0;
+}
+
+/* MAIN AREA */
+#presentation {
+  margin-left: 260px;
+  width: calc(100% - 260px);
+  height: 100%;
+  position: relative;
+  transition: margin-left 0.35s cubic-bezier(0.4,0,0.2,1), width 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+#presentation.expanded {
+  margin-left: 0;
+  width: 100%;
+}
+
+/* SLIDES */
+.slide {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 80px;
+  opacity: 0;
+  transform: translateX(40px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.4,0,0.2,1);
+  pointer-events: none;
+}
+
+.slide.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: all;
+}
+
+.slide.exit-left {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+.slide-inner {
+  width: 100%;
+  max-width: 1100px;
+}
+
+/* TYPOGRAPHY */
+h1.hero {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+h1.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+h2.slide-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-size: 18px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 680px;
+}
+
+.body-text {
+  font-size: 16px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 700px;
+}
+
+.label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--accent-green);
+  margin-bottom: 16px;
+}
+
+.highlight-green { color: var(--accent-green); }
+.highlight-amber { color: var(--accent-amber); }
+.highlight-blue { color: var(--accent-blue); }
+.highlight-rose { color: var(--accent-rose); }
+.highlight-violet { color: var(--accent-violet); }
+
+/* STAT CARDS */
+.stats-grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.stats-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.stats-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.stats-grid.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+  border-color: rgba(148,163,184,0.15);
+  transform: translateY(-2px);
+}
+
+.stat-number {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(32px, 3.5vw, 48px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+.stat-sublabel {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* ICON CARDS */
+.icon-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.icon-circle {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 20px;
+}
+
+.icon-circle.green { background: var(--accent-green-dim); color: var(--accent-green); }
+.icon-circle.amber { background: var(--accent-amber-dim); color: var(--accent-amber); }
+.icon-circle.blue { background: var(--accent-blue-dim); color: var(--accent-blue); }
+.icon-circle.rose { background: var(--accent-rose-dim); color: var(--accent-rose); }
+.icon-circle.violet { background: rgba(139,92,246,0.12); color: var(--accent-violet); }
+
+.icon-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.icon-card p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* PAIN POINT */
+.pain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.pain-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 20px;
+  background: var(--bg-card);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.pain-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pain-item p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* FLOW DIAGRAM */
+.flow-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.flow-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 24px;
+  text-align: center;
+  min-width: 140px;
+}
+
+.flow-box.accent {
+  border-color: var(--accent-green);
+  background: var(--accent-green-dim);
+}
+
+.flow-box h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.flow-box p {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.flow-arrow {
+  font-size: 22px;
+  color: var(--text-dim);
+}
+
+/* SPLIT LAYOUT */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.split.wide-right { grid-template-columns: 2fr 3fr; }
+.split.wide-left { grid-template-columns: 3fr 2fr; }
+
+/* BADGE */
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+
+.badge.green { background: var(--accent-green-dim); color: var(--accent-green); }
+.badge.amber { background: var(--accent-amber-dim); color: var(--accent-amber); }
+.badge.blue { background: var(--accent-blue-dim); color: var(--accent-blue); }
+.badge.rose { background: var(--accent-rose-dim); color: var(--accent-rose); }
+
+/* DIVIDER */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 24px 0;
+}
+
+/* DONUT CHART */
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.donut-chart {
+  width: 180px; height: 180px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.donut-chart svg { width: 100%; height: 100%; }
+
+.donut-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  text-align: center;
+}
+
+.donut-center .amount {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.donut-center .label-sm {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-label { font-size: 14px; color: var(--text-secondary); }
+.legend-value { font-size: 14px; font-weight: 600; margin-left: auto; }
+
+/* BAR CHART */
+.bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bar-label {
+  width: 120px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bar-track {
+  flex: 1;
+  height: 28px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bar-fill.green { background: linear-gradient(90deg, var(--accent-green), #16a34a); }
+.bar-fill.amber { background: linear-gradient(90deg, var(--accent-amber), #d97706); }
+.bar-fill.blue { background: linear-gradient(90deg, var(--accent-blue), #2563eb); }
+
+/* BIG NUMBER */
+.big-number {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(56px, 8vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* TABLE-LIKE */
+.info-table {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.info-row {
+  display: flex;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+
+.info-row:last-child { border-bottom: none; }
+
+.info-key {
+  width: 220px;
+  font-size: 14px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.info-val {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* TOGGLE SIDEBAR BUTTON */
+#toggle-sidebar {
+  position: fixed;
+  top: 24px; left: 24px;
+  z-index: 200;
+  background: rgba(17,24,39,0.8);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  backdrop-filter: blur(10px);
+  transition: all 0.25s ease;
+}
+
+#toggle-sidebar:hover { color: var(--text-primary); border-color: var(--text-dim); }
+
+/* NAV ARROWS */
+.nav-arrows {
+  position: fixed;
+  bottom: 24px; right: 32px;
+  display: flex;
+  gap: 8px;
+  z-index: 200;
+}
+
+.nav-btn {
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(17,24,39,0.8);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  backdrop-filter: blur(10px);
+  transition: all 0.25s ease;
+}
+
+.nav-btn:hover { color: var(--text-primary); border-color: var(--text-dim); }
+
+/* TITLE SLIDE BG DECORATION */
+.bg-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+/* ANIMATION ENTRANCE */
+.slide.active .anim-up {
+  animation: slideUp 0.6s cubic-bezier(0.4,0,0.2,1) both;
+}
+
+.slide.active .anim-up-d1 { animation-delay: 0.1s; }
+.slide.active .anim-up-d2 { animation-delay: 0.2s; }
+.slide.active .anim-up-d3 { animation-delay: 0.3s; }
+.slide.active .anim-up-d4 { animation-delay: 0.4s; }
+.slide.active .anim-up-d5 { animation-delay: 0.5s; }
+.slide.active .anim-up-d6 { animation-delay: 0.6s; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide .anim-up { opacity: 0; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  #sidebar { transform: translateX(-260px); }
+  #presentation { margin-left: 0; width: 100%; }
+  .slide { padding: 40px 32px; }
+  .split { grid-template-columns: 1fr; gap: 24px; }
+  .split.wide-right, .split.wide-left { grid-template-columns: 1fr; }
+  .stats-grid.cols-3, .stats-grid.cols-4 { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOGGLE SIDEBAR -->
+<button id="toggle-sidebar" onclick="toggleSidebar()">☰</button>
+
+<!-- SLIDE COUNTER -->
+<div id="slide-counter"><span id="current-num">1</span>/<span id="total-num">24</span></div>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div id="sidebar-header">
+    <h2>Umbane Energy</h2>
+    <p>Agrivoltaics Commercial Pilot</p>
+  </div>
+  <div id="chapter-list"></div>
+</nav>
+
+<!-- PRESENTATION -->
+<div id="presentation">
+
+  <!-- SLIDE 1: TITLE -->
+  <div class="slide" data-chapter="Title">
+    <div class="bg-glow" style="width:600px;height:600px;background:var(--accent-green);top:-100px;right:-100px;"></div>
+    <div class="bg-glow" style="width:400px;height:400px;background:var(--accent-blue);bottom:-50px;left:10%;"></div>
+    <div class="slide-inner" style="text-align:center;">
+      <div class="anim-up label" style="margin-bottom:24px;">Umbane Energy Investments (Pty) Ltd</div>
+      <h1 class="anim-up anim-up-d1 hero">Agrivoltaics<br><span class="highlight-green">Commercial Pilot</span></h1>
+      <p class="anim-up anim-up-d2 subtitle" style="margin:28px auto 0;text-align:center;">A commercial model integrating renewable energy, farming and agroprocessing for farmers, agroprocessors and developers.</p>
+      <div class="anim-up anim-up-d3" style="margin-top:40px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+        <span class="badge green">📍 Tlhabine Village, Limpopo</span>
+        <span class="badge amber">📅 June 2026 – May 2028</span>
+        <span class="badge blue">💰 EUR 450,000 Budget</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: AT A GLANCE -->
+  <div class="slide" data-chapter="Title">
+    <div class="slide-inner">
+      <div class="label anim-up">At a Glance</div>
+      <h2 class="slide-title anim-up anim-up-d1">Pilot <span class="highlight-green">Key Facts</span></h2>
+      <div class="stats-grid cols-4 anim-up anim-up-d2" style="margin-top:36px;">
+        <div class="stat-card">
+          <div class="stat-number highlight-green">76 <span style="font-size:24px;">kWp</span></div>
+          <div class="stat-label">Solar PV capacity</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number highlight-blue">50 <span style="font-size:24px;">kWh</span></div>
+          <div class="stat-label">Battery storage</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number highlight-amber">1 <span style="font-size:24px;">ha</span></div>
+          <div class="stat-label">Strawberry cultivation</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number highlight-rose">40 <span style="font-size:24px;">tons</span></div>
+          <div class="stat-label">Expected yield (2 seasons)</div>
+        </div>
+      </div>
+      <div class="stats-grid cols-4 anim-up anim-up-d3" style="margin-top:16px;">
+        <div class="stat-card">
+          <div class="stat-number highlight-violet">40ft</div>
+          <div class="stat-label">Containerised processing unit</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number highlight-green">50 <span style="font-size:24px;">jobs</span></div>
+          <div class="stat-label">10 construction + 40 seasonal</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number highlight-amber">R0.95</div>
+          <div class="stat-label">Energy benchmark per kWh</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number highlight-blue">€450k</div>
+          <div class="stat-label">Total pilot budget</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: WHY THIS MATTERS – POLICY -->
+  <div class="slide" data-chapter="Why This Matters">
+    <div class="slide-inner">
+      <div class="label anim-up">Why This Pilot Matters</div>
+      <h2 class="slide-title anim-up anim-up-d1">Energy Transition Meets<br><span class="highlight-green">Agricultural Land Use</span></h2>
+      <p class="body-text anim-up anim-up-d2" style="margin-top:24px;">South Africa's energy transition is increasingly intersecting with agricultural land use. The <strong style="color:var(--text-primary)">Preservation and Development of Agricultural Land Act, 2024</strong> is intended to preserve agricultural land, protect its productive use, and create a framework for sustainable agricultural development.</p>
+      <p class="body-text anim-up anim-up-d3" style="margin-top:16px;">Future renewable energy development will need to become far more <strong style="color:var(--accent-green)">compatible with agricultural productivity</strong>, rather than displacing it.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: WHY THIS MATTERS – GRID -->
+  <div class="slide" data-chapter="Why This Matters">
+    <div class="slide-inner">
+      <div class="label anim-up">Grid Capacity Landscape</div>
+      <h2 class="slide-title anim-up anim-up-d1">Grid Availability is Shifting to<br><span class="highlight-blue">Agricultural Provinces</span></h2>
+      <p class="body-text anim-up anim-up-d2" style="margin-top:24px;">Eskom's Generation Connection Capacity Assessment 2025 shows traditional renewable energy build zones in the Western and Eastern Cape are heavily constrained.</p>
+      <div class="stats-grid cols-4 anim-up anim-up-d3" style="margin-top:32px;">
+        <div class="stat-card" style="border-color:var(--accent-green);border-width:1px;">
+          <div style="font-size:28px;margin-bottom:8px;">🌾</div>
+          <h3 style="font-size:16px;font-weight:600;">Limpopo</h3>
+          <p class="stat-sublabel">Available grid capacity</p>
+        </div>
+        <div class="stat-card" style="border-color:var(--accent-green);border-width:1px;">
+          <div style="font-size:28px;margin-bottom:8px;">🌽</div>
+          <h3 style="font-size:16px;font-weight:600;">KwaZulu-Natal</h3>
+          <p class="stat-sublabel">Available grid capacity</p>
+        </div>
+        <div class="stat-card" style="border-color:var(--accent-green);border-width:1px;">
+          <div style="font-size:28px;margin-bottom:8px;">🌻</div>
+          <h3 style="font-size:16px;font-weight:600;">North West</h3>
+          <p class="stat-sublabel">Available grid capacity</p>
+        </div>
+        <div class="stat-card" style="border-color:var(--accent-green);border-width:1px;">
+          <div style="font-size:28px;margin-bottom:8px;">🌿</div>
+          <h3 style="font-size:16px;font-weight:600;">Free State</h3>
+          <p class="stat-sublabel">Available grid capacity</p>
+        </div>
+      </div>
+      <p class="body-text anim-up anim-up-d4" style="margin-top:24px;">These are also <strong style="color:var(--accent-amber)">agriculturally productive provinces</strong> — creating a structural need for new project models.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: STRUCTURAL NEED -->
+  <div class="slide" data-chapter="Why This Matters">
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up">The Structural Need</div>
+      <h2 class="slide-title anim-up anim-up-d1" style="max-width:700px;margin:0 auto;">Project Models Must Be <span class="highlight-green">Simultaneously</span></h2>
+      <div class="stats-grid cols-4 anim-up anim-up-d2" style="margin-top:48px;max-width:900px;margin-left:auto;margin-right:auto;">
+        <div class="stat-card" style="text-align:center;padding:32px 20px;">
+          <div style="font-size:36px;margin-bottom:14px;">🌱</div>
+          <h3 style="font-size:17px;font-weight:700;color:var(--accent-green);">Agri-Conscious</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Preserving agricultural productivity</p>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:32px 20px;">
+          <div style="font-size:36px;margin-bottom:14px;">⚡</div>
+          <h3 style="font-size:17px;font-weight:700;color:var(--accent-blue);">Grid-Conscious</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Matching available capacity</p>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:32px 20px;">
+          <div style="font-size:36px;margin-bottom:14px;">💰</div>
+          <h3 style="font-size:17px;font-weight:700;color:var(--accent-amber);">Commercially Productive</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Multiple revenue streams</p>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:32px 20px;">
+          <div style="font-size:36px;margin-bottom:14px;">🏘️</div>
+          <h3 style="font-size:17px;font-weight:700;color:var(--accent-violet);">Rural Industrialisation</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Creating local economic value</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: CHALLENGE – FARMERS -->
+  <div class="slide" data-chapter="The Core Challenge">
+    <div class="slide-inner">
+      <div class="label anim-up" style="color:var(--accent-rose);">The Core Challenge</div>
+      <h2 class="slide-title anim-up anim-up-d1">Farmer <span class="highlight-rose">Pain Points</span></h2>
+      <p class="body-text anim-up anim-up-d2" style="margin-top:16px;">For high-value perishable crops like strawberries, much of the commercial risk lies <em>after</em> harvest.</p>
+      <div class="pain-list anim-up anim-up-d3">
+        <div class="pain-item"><span class="pain-icon">⚡</span><p>Unreliable and expensive electricity supply</p></div>
+        <div class="pain-item"><span class="pain-icon">📉</span><p>High post-harvest losses from lack of cold-chain and processing access</p></div>
+        <div class="pain-item"><span class="pain-icon">🔗</span><p>Weak margins from selling raw produce only — no value addition</p></div>
+        <div class="pain-item"><span class="pain-icon">📊</span><p>Low resilience when fresh produce prices soften — single sales channel</p></div>
+        <div class="pain-item"><span class="pain-icon">❄️</span><p>Limited access to cold storage, freezing and drying infrastructure</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: CHALLENGE – AGROPROCESSORS -->
+  <div class="slide" data-chapter="The Core Challenge">
+    <div class="slide-inner">
+      <div class="split wide-left">
+        <div>
+          <div class="label anim-up" style="color:var(--accent-amber);">The Core Challenge</div>
+          <h2 class="slide-title anim-up anim-up-d1">Agroprocessing is <span class="highlight-amber">Blocked</span></h2>
+          <p class="body-text anim-up anim-up-d2" style="margin-top:20px;">Agroprocessing is often blocked by two major barriers that make rural processing uneconomic.</p>
+          <div class="pain-list anim-up anim-up-d3" style="margin-top:24px;">
+            <div class="pain-item">
+              <span class="pain-icon">🏗️</span>
+              <div>
+                <p><strong style="color:var(--text-primary)">Barrier 1: High capex</strong></p>
+                <p style="margin-top:4px;">Processing infrastructure is capital-intensive and out of reach for many rural operators.</p>
+              </div>
+            </div>
+            <div class="pain-item">
+              <span class="pain-icon">💡</span>
+              <div>
+                <p><strong style="color:var(--text-primary)">Barrier 2: Electricity costs</strong></p>
+                <p style="margin-top:4px;">Cooling, freezing and drying are energy-intensive. Some 2025/26 municipal schedules show charges above R4/kWh.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="anim-up anim-up-d4">
+          <div class="stat-card" style="text-align:center;padding:40px;background:var(--accent-amber-dim);border-color:var(--accent-amber);">
+            <div style="font-size:14px;color:var(--text-secondary);margin-bottom:8px;">Some municipal tariffs exceed</div>
+            <div class="big-number highlight-amber">R4<span style="font-size:40px;">/kWh</span></div>
+            <div style="font-size:13px;color:var(--text-dim);margin-top:12px;">In certain usage bands (2025/26 schedules)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: CHALLENGE – DEVELOPERS -->
+  <div class="slide" data-chapter="The Core Challenge">
+    <div class="slide-inner">
+      <div class="label anim-up" style="color:var(--accent-blue);">The Core Challenge</div>
+      <h2 class="slide-title anim-up anim-up-d1">Renewable Energy <span class="highlight-blue">Developer Pain</span></h2>
+      <p class="body-text anim-up anim-up-d2" style="margin-top:20px;max-width:800px;">Renewable energy developers often secure land years before construction. During the long development cycle, land can remain non-revenue-generating while developers continue paying rental costs and carrying development opex.</p>
+      <div class="anim-up anim-up-d3" style="margin-top:40px;display:flex;gap:24px;align-items:stretch;">
+        <div class="stat-card" style="flex:1;text-align:center;background:var(--accent-blue-dim);border-color:var(--accent-blue);">
+          <div style="font-size:36px;margin-bottom:12px;">🕐</div>
+          <h3 style="font-size:16px;font-weight:600;">Years of Idle Land</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Land secured early in development sits non-productive</p>
+        </div>
+        <div class="stat-card" style="flex:1;text-align:center;">
+          <div style="font-size:36px;margin-bottom:12px;">💸</div>
+          <h3 style="font-size:16px;font-weight:600;">Ongoing Rental Costs</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Continuous payments with no offsetting revenue</p>
+        </div>
+        <div class="stat-card" style="flex:1;text-align:center;">
+          <div style="font-size:36px;margin-bottom:12px;">⚠️</div>
+          <h3 style="font-size:16px;font-weight:600;">Land-Use Tension</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Agricultural provinces create commercial and political friction</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: SOLUTION OVERVIEW -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="bg-glow" style="width:500px;height:500px;background:var(--accent-green);bottom:-100px;left:20%;"></div>
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up">Our Solution</div>
+      <h1 class="section-title anim-up anim-up-d1">One Integrated System.<br><span class="highlight-green">Three Functions.</span></h1>
+      <p class="subtitle anim-up anim-up-d2" style="margin:28px auto 0;text-align:center;">Umbane's pilot integrates renewable energy, farming and agroprocessing into a single commercial model.</p>
+      <div class="flow-row anim-up anim-up-d3" style="margin-top:48px;">
+        <div class="flow-box accent">
+          <h4 style="color:var(--accent-green);">☀️ Solar Energy</h4>
+          <p>76 kWp + 50 kWh storage</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">
+          <h4>🍓 Farming</h4>
+          <p>1 ha strawberries</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box">
+          <h4>🏭 Processing</h4>
+          <p>40ft containerised unit</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box accent">
+          <h4 style="color:var(--accent-green);">📦 Markets</h4>
+          <p>Fresh + Frozen + Dried</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: AGRIVOLTAICS -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="slide-inner">
+      <div class="split wide-left">
+        <div>
+          <div class="label anim-up">Solution Component 1</div>
+          <h2 class="slide-title anim-up anim-up-d1">Agrivoltaics That <span class="highlight-green">Preserve</span> Productive Land</h2>
+          <p class="body-text anim-up anim-up-d2" style="margin-top:20px;">The pilot uses <strong style="color:var(--text-primary)">transparent solar panels</strong> and <strong style="color:var(--text-primary)">raised mounting structures</strong>, allowing agriculture and energy generation to coexist on the same footprint.</p>
+          <p class="body-text anim-up anim-up-d3" style="margin-top:16px;">This enables the land to remain productive rather than sterilised — increasingly relevant in a policy environment that seeks to preserve agricultural land and its productive use.</p>
+        </div>
+        <div class="anim-up anim-up-d4" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="stat-card" style="text-align:center;padding:28px;">
+            <div style="font-size:48px;margin-bottom:8px;">☀️</div>
+            <h3 style="font-size:18px;font-weight:700;color:var(--accent-green);">Transparent Panels</h3>
+            <p style="font-size:13px;color:var(--text-secondary);margin-top:6px;">Light passes through to crops below</p>
+          </div>
+          <div class="stat-card" style="text-align:center;padding:28px;">
+            <div style="font-size:48px;margin-bottom:8px;">🌱</div>
+            <h3 style="font-size:18px;font-weight:700;color:var(--accent-green);">Raised Structures</h3>
+            <p style="font-size:13px;color:var(--text-secondary);margin-top:6px;">Full farming access beneath panels</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: FARMER COMMERCIAL PROPOSITION -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="slide-inner">
+      <div class="label anim-up">Solution Component 2</div>
+      <h2 class="slide-title anim-up anim-up-d1">A Stronger Commercial<br><span class="highlight-amber">Proposition for Farmers</span></h2>
+      <div class="stats-grid cols-3 anim-up anim-up-d2" style="margin-top:32px;">
+        <div class="icon-card">
+          <div class="icon-circle green">📈</div>
+          <div>
+            <h3>Better Land Productivity</h3>
+            <p>Dual use enables farming + energy on the same footprint</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle amber">⚡</div>
+          <div>
+            <h3>Reduced Energy Costs</h3>
+            <p>Embedded solar-plus-storage reduces electricity exposure</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle blue">❄️</div>
+          <div>
+            <h3>Lower Post-Harvest Loss</h3>
+            <p>Immediate cold-chain access preserves produce value</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle rose">🛒</div>
+          <div>
+            <h3>Market Flexibility</h3>
+            <p>Multiple product forms open diverse market channels</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle violet">💎</div>
+          <div>
+            <h3>Higher Margins</h3>
+            <p>Value-added processing captures more per kilogram</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle green">🛡️</div>
+          <div>
+            <h3>Commercial Resilience</h3>
+            <p>Reduced reliance on a single sales channel or buyer</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: PRODUCT DIVERSIFICATION -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up">Product Diversification</div>
+      <h2 class="slide-title anim-up anim-up-d1">From One Product to <span class="highlight-green">Three Revenue Streams</span></h2>
+      <p class="subtitle anim-up anim-up-d2" style="margin:16px auto 0;text-align:center;">The farmer is no longer forced to monetise all value within the short shelf life of fresh fruit alone.</p>
+      <div class="flow-row anim-up anim-up-d3" style="margin-top:48px;">
+        <div class="flow-box" style="min-width:160px;">
+          <div style="font-size:36px;margin-bottom:8px;">🍓</div>
+          <h4>Harvest</h4>
+          <p>40 tons over 2 seasons</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box accent" style="min-width:160px;">
+          <h4 style="color:var(--accent-green);">🧺 Fresh Sales</h4>
+          <p>Time-sensitive, highest volume</p>
+        </div>
+        <div class="flow-arrow">+</div>
+        <div class="flow-box" style="min-width:160px;border-color:var(--accent-blue);">
+          <h4 style="color:var(--accent-blue);">🧊 Blast-Frozen</h4>
+          <p>Extended shelf life</p>
+        </div>
+        <div class="flow-arrow">+</div>
+        <div class="flow-box" style="min-width:160px;border-color:var(--accent-amber);">
+          <h4 style="color:var(--accent-amber);">🌡️ Freeze-Dried</h4>
+          <p>Premium value, long shelf life</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 13: AGROPROCESSING SYSTEM -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="slide-inner">
+      <div class="split">
+        <div>
+          <div class="label anim-up">Solution Component 3</div>
+          <h2 class="slide-title anim-up anim-up-d1">Agroprocessing as a<br><span class="highlight-violet">Core Enabler</span></h2>
+          <p class="body-text anim-up anim-up-d2" style="margin-top:16px;">The agroprocessing system is not an add-on to the pilot. <strong style="color:var(--text-primary)">It is essential.</strong></p>
+          <p class="body-text anim-up anim-up-d3" style="margin-top:12px;">Containerisation reduces the barrier of large fixed processing capex, while embedded solar-plus-storage reduces the operating cost of running cold rooms, freezers and drying equipment.</p>
+        </div>
+        <div>
+          <div class="anim-up anim-up-d2" style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:28px;">
+            <h3 style="font-size:16px;font-weight:600;margin-bottom:16px;">40ft Containerised Unit Includes:</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;gap:10px;align-items:center;"><span style="color:var(--accent-green);">✓</span><span style="font-size:14px;color:var(--text-secondary);">Cleaning & sorting line</span></div>
+              <div style="display:flex;gap:10px;align-items:center;"><span style="color:var(--accent-green);">✓</span><span style="font-size:14px;color:var(--text-secondary);">Packing station</span></div>
+              <div style="display:flex;gap:10px;align-items:center;"><span style="color:var(--accent-green);">✓</span><span style="font-size:14px;color:var(--text-secondary);">Cold room for fresh produce</span></div>
+              <div style="display:flex;gap:10px;align-items:center;"><span style="color:var(--accent-green);">✓</span><span style="font-size:14px;color:var(--text-secondary);">Freezer room for frozen produce</span></div>
+              <div style="display:flex;gap:10px;align-items:center;"><span style="color:var(--accent-green);">✓</span><span style="font-size:14px;color:var(--text-secondary);">Hired blast freezer</span></div>
+              <div style="display:flex;gap:10px;align-items:center;"><span style="color:var(--accent-green);">✓</span><span style="font-size:14px;color:var(--text-secondary);">50 kg batch freeze dryer</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 14: AGROPROCESSOR VALUE PROP -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up" style="color:var(--accent-violet);">Agroprocessor Value Proposition</div>
+      <h2 class="slide-title anim-up anim-up-d1">Making Rural Processing <span class="highlight-violet">Viable</span></h2>
+      <div class="stats-grid cols-4 anim-up anim-up-d2" style="margin-top:40px;max-width:950px;margin-left:auto;margin-right:auto;">
+        <div class="stat-card" style="text-align:center;padding:28px 20px;">
+          <div style="font-size:32px;margin-bottom:12px;">📦</div>
+          <h3 style="font-size:15px;font-weight:600;">Lower Upfront Cost</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Containerised infrastructure reduces capex barrier</p>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:28px 20px;">
+          <div style="font-size:32px;margin-bottom:12px;">⚡</div>
+          <h3 style="font-size:15px;font-weight:600;">Lower Energy Cost</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Embedded solar materially reduces opex</p>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:28px 20px;">
+          <div style="font-size:32px;margin-bottom:12px;">🌍</div>
+          <h3 style="font-size:15px;font-weight:600;">Rural Feasibility</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Operates effectively outside urban infrastructure</p>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:28px 20px;">
+          <div style="font-size:32px;margin-bottom:12px;">💰</div>
+          <h3 style="font-size:15px;font-weight:600;">Improved Margins</h3>
+          <p class="stat-sublabel" style="margin-top:8px;">Local value addition captures more per unit</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 15: DEVELOPER MODEL -->
+  <div class="slide" data-chapter="Our Solution">
+    <div class="slide-inner">
+      <div class="label anim-up" style="color:var(--accent-blue);">Solution Component 4</div>
+      <h2 class="slide-title anim-up anim-up-d1">A Better Model for<br><span class="highlight-blue">RE Developers</span></h2>
+      <p class="body-text anim-up anim-up-d2" style="margin-top:20px;">Agricultural land can remain productive during long project development cycles, instead of sitting idle for years while rental and opex costs continue.</p>
+      <div class="stats-grid cols-2 anim-up anim-up-d3" style="margin-top:32px;max-width:800px;">
+        <div class="icon-card">
+          <div class="icon-circle green">📋</div>
+          <div>
+            <h3>Policy Alignment</h3>
+            <p>Aligns with agricultural land protection policy requirements</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle amber">🌾</div>
+          <div>
+            <h3>Interim Productivity</h3>
+            <p>Land generates value during long development timelines</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle blue">💵</div>
+          <div>
+            <h3>Reduced Opportunity Cost</h3>
+            <p>Offsets carrying costs of idle land during pre-construction</p>
+          </div>
+        </div>
+        <div class="icon-card">
+          <div class="icon-circle violet">🤝</div>
+          <div>
+            <h3>Stakeholder Acceptance</h3>
+            <p>Builds stronger local community and political support</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 16: PILOT CONFIG – ENERGY & AG -->
+  <div class="slide" data-chapter="Pilot Configuration">
+    <div class="slide-inner">
+      <div class="label anim-up">Pilot Configuration</div>
+      <h2 class="slide-title anim-up anim-up-d1">Energy & Agricultural <span class="highlight-green">Systems</span></h2>
+      <div class="split anim-up anim-up-d2" style="margin-top:36px;">
+        <div>
+          <h3 style="font-size:18px;font-weight:600;margin-bottom:20px;color:var(--accent-green);">⚡ Energy System</h3>
+          <div class="info-table">
+            <div class="info-row"><div class="info-key">Solar PV</div><div class="info-val">76 kWp</div></div>
+            <div class="info-row"><div class="info-key">Battery Storage</div><div class="info-val">50 kWh</div></div>
+            <div class="info-row"><div class="info-key">Panel Type</div><div class="info-val">Transparent solar panels</div></div>
+            <div class="info-row"><div class="info-key">Mounting</div><div class="info-val">Raised structures (agrivoltaic)</div></div>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:18px;font-weight:600;margin-bottom:20px;color:var(--accent-amber);">🍓 Agricultural System</h3>
+          <div class="info-table">
+            <div class="info-row"><div class="info-key">Crop</div><div class="info-val">Strawberries</div></div>
+            <div class="info-row"><div class="info-key">Footprint</div><div class="info-val">1 hectare</div></div>
+            <div class="info-row"><div class="info-key">Expected Yield</div><div class="info-val">40 tons over 2 seasons</div></div>
+            <div class="info-row"><div class="info-key">Per Season</div><div class="info-val">20 tons</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 17: PILOT CONFIG – PROCESSING -->
+  <div class="slide" data-chapter="Pilot Configuration">
+    <div class="slide-inner">
+      <div class="label anim-up">Pilot Configuration</div>
+      <h2 class="slide-title anim-up anim-up-d1">Processing <span class="highlight-violet">Infrastructure</span></h2>
+      <div class="split anim-up anim-up-d2" style="margin-top:36px;">
+        <div>
+          <h3 style="font-size:18px;font-weight:600;margin-bottom:20px;color:var(--accent-violet);">🏭 40ft Containerised Unit</h3>
+          <div class="info-table">
+            <div class="info-row"><div class="info-key">Cleaning & Sorting</div><div class="info-val">✓ Included</div></div>
+            <div class="info-row"><div class="info-key">Packing</div><div class="info-val">✓ Included</div></div>
+            <div class="info-row"><div class="info-key">Cold Room</div><div class="info-val">✓ Fresh produce storage</div></div>
+            <div class="info-row"><div class="info-key">Freezer Room</div><div class="info-val">✓ Frozen produce storage</div></div>
+            <div class="info-row"><div class="info-key">Blast Freezer</div><div class="info-val">✓ Hired unit</div></div>
+            <div class="info-row"><div class="info-key">Freeze Dryer</div><div class="info-val">50 kg batch capacity</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="stat-card" style="text-align:center;padding:36px;margin-bottom:16px;">
+            <div class="stat-number highlight-violet">3</div>
+            <div class="stat-label">Processing output formats</div>
+            <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <span class="badge green">Fresh</span>
+              <span class="badge blue">Blast-Frozen</span>
+              <span class="badge amber">Freeze-Dried</span>
+            </div>
+          </div>
+          <div class="stat-card" style="text-align:center;padding:36px;">
+            <div class="stat-number highlight-green">40<span style="font-size:28px;">ft</span></div>
+            <div class="stat-label">Modular container — deployable anywhere</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 18: COMMERCIAL LOGIC – OVERVIEW -->
+  <div class="slide" data-chapter="Commercial Logic">
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up">Commercial Logic</div>
+      <h1 class="section-title anim-up anim-up-d1">Multiple <span class="highlight-amber">Integrated</span><br>Revenue Streams</h1>
+      <p class="subtitle anim-up anim-up-d2" style="margin:24px auto 0;text-align:center;">This pilot tests a model with diversified revenue — crop production, value-added processing and benchmarked energy monetisation, all running simultaneously.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 19: REVENUE STREAMS -->
+  <div class="slide" data-chapter="Commercial Logic">
+    <div class="slide-inner">
+      <div class="label anim-up">Agricultural Revenue</div>
+      <h2 class="slide-title anim-up anim-up-d1">Produce Sold Across <span class="highlight-green">Multiple Value Chains</span></h2>
+      <p class="body-text anim-up anim-up-d2" style="margin-top:16px;">The system supports strawberry production across two seasons, with diversification allowing better matching between product format, market timing and margin opportunity.</p>
+      <div class="bar-chart anim-up anim-up-d3" style="margin-top:36px;max-width:700px;">
+        <div class="bar-row">
+          <div class="bar-label">Fresh Produce</div>
+          <div class="bar-track"><div class="bar-fill green" style="width:80%;">Highest Volume</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Blast-Frozen</div>
+          <div class="bar-track"><div class="bar-fill blue" style="width:60%;">Extended Shelf Life</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Freeze-Dried</div>
+          <div class="bar-track"><div class="bar-fill amber" style="width:45%;">Premium Value</div></div>
+        </div>
+      </div>
+      <p class="body-text anim-up anim-up-d4" style="margin-top:28px;font-style:italic;color:var(--text-dim);">Diversification allows farmers to match product format with the best available market window, rather than being forced into a single time-sensitive channel.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 20: ENERGY BENCHMARK -->
+  <div class="slide" data-chapter="Commercial Logic">
+    <div class="slide-inner">
+      <div class="split">
+        <div>
+          <div class="label anim-up" style="color:var(--accent-amber);">Energy Revenue Benchmarking</div>
+          <h2 class="slide-title anim-up anim-up-d1">Testing Energy <span class="highlight-amber">Monetisation</span></h2>
+          <p class="body-text anim-up anim-up-d2" style="margin-top:20px;">Umbane will internally sell electricity from the solar system to the processing operation at a benchmark price, designed to test the level of energy revenue achievable via future arrangements.</p>
+          <div class="anim-up anim-up-d3" style="margin-top:24px;">
+            <p class="body-text">Future monetisation pathways include:</p>
+            <div class="pain-list" style="margin-top:12px;">
+              <div class="pain-item"><span class="pain-icon">🏛️</span><p>Municipal sales</p></div>
+              <div class="pain-item"><span class="pain-icon">⚡</span><p>Embedded generation transactions</p></div>
+              <div class="pain-item"><span class="pain-icon">🔌</span><p>Future feed-in arrangements</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="anim-up anim-up-d4">
+          <div class="stat-card" style="text-align:center;padding:48px;background:var(--accent-amber-dim);border-color:var(--accent-amber);">
+            <div style="font-size:14px;color:var(--text-secondary);margin-bottom:12px;">Internal Transfer Price</div>
+            <div class="big-number highlight-amber">R0.95</div>
+            <div style="font-size:20px;color:var(--accent-amber);margin-top:4px;">per kWh</div>
+            <div style="font-size:13px;color:var(--text-dim);margin-top:16px;">vs. municipal rates above R4/kWh</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 21: 5 FARMER PAIN POINTS (1-3) -->
+  <div class="slide" data-chapter="Farmer Value">
+    <div class="slide-inner">
+      <div class="label anim-up">Why This Is Especially Valuable for Farmers</div>
+      <h2 class="slide-title anim-up anim-up-d1">Solving <span class="highlight-green">Five Pain Points</span> Directly</h2>
+      <div style="display:flex;flex-direction:column;gap:16px;margin-top:32px;">
+        <div class="icon-card anim-up anim-up-d2">
+          <div class="icon-circle green" style="width:52px;height:52px;font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;">1</div>
+          <div>
+            <h3 style="font-size:17px;">It makes the land do more</h3>
+            <p>Farmers are no longer choosing between agriculture and energy. The same land supports both — maximising value per hectare.</p>
+          </div>
+        </div>
+        <div class="icon-card anim-up anim-up-d3">
+          <div class="icon-circle amber" style="width:52px;height:52px;font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;">2</div>
+          <div>
+            <h3 style="font-size:17px;">It lowers the barrier to local value addition</h3>
+            <p>Many farmers cannot process because the capex is too high. A containerised system reduces this barrier to entry.</p>
+          </div>
+        </div>
+        <div class="icon-card anim-up anim-up-d4">
+          <div class="icon-circle blue" style="width:52px;height:52px;font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;">3</div>
+          <div>
+            <h3 style="font-size:17px;">It cuts the cost of energy-intensive processing</h3>
+            <p>Cold storage, freezing and drying depend heavily on electricity. Embedded solar-plus-storage reduces that burden at a time when tariffs remain under pressure.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 22: 5 FARMER PAIN POINTS (4-5) -->
+  <div class="slide" data-chapter="Farmer Value">
+    <div class="slide-inner">
+      <div class="label anim-up">Why This Is Especially Valuable for Farmers</div>
+      <h2 class="slide-title anim-up anim-up-d1">Market Power & <span class="highlight-green">Resilience</span></h2>
+      <div style="display:flex;flex-direction:column;gap:16px;margin-top:32px;">
+        <div class="icon-card anim-up anim-up-d2">
+          <div class="icon-circle rose" style="width:52px;height:52px;font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;">4</div>
+          <div>
+            <h3 style="font-size:17px;">It gives farmers more market power</h3>
+            <p>Instead of being forced to sell all produce fresh and immediately, farmers can preserve product, access new markets, and choose channels with better economics.</p>
+          </div>
+        </div>
+        <div class="icon-card anim-up anim-up-d3">
+          <div class="icon-circle violet" style="width:52px;height:52px;font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;">5</div>
+          <div>
+            <h3 style="font-size:17px;">It improves resilience</h3>
+            <p>A farmer with access to fresh, frozen and freeze-dried pathways is less exposed to a single buyer, a single price window or a single logistics bottleneck.</p>
+          </div>
+        </div>
+      </div>
+      <div class="anim-up anim-up-d4" style="margin-top:36px;padding:24px;background:var(--accent-green-dim);border:1px solid rgba(34,197,94,0.25);border-radius:12px;text-align:center;">
+        <p style="font-size:17px;color:var(--accent-green);font-weight:600;">From single-channel vulnerability → multi-pathway commercial resilience</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 23: FUNDING -->
+  <div class="slide" data-chapter="Funding & Impact">
+    <div class="slide-inner">
+      <div class="split">
+        <div>
+          <div class="label anim-up">Funding & Impact</div>
+          <h2 class="slide-title anim-up anim-up-d1">Budget & <span class="highlight-green">Funding Status</span></h2>
+          <div class="anim-up anim-up-d2" style="margin-top:32px;">
+            <div class="donut-wrap">
+              <div class="donut-chart">
+                <svg viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="var(--accent-green)" stroke-width="12"
+                    stroke-dasharray="106 133" stroke-dashoffset="60" stroke-linecap="round" style="transition:stroke-dasharray 1s ease;"/>
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="var(--accent-amber)" stroke-width="12"
+                    stroke-dasharray="133 106" stroke-dashoffset="193" stroke-linecap="round" style="transition:stroke-dasharray 1s ease;"/>
+                </svg>
+                <div class="donut-center">
+                  <div class="amount" style="color:var(--text-primary);">€450k</div>
+                  <div class="label-sm">Total Budget</div>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:var(--accent-green);"></div>
+                  <span class="legend-label">Secured (EEP / NDF)</span>
+                  <span class="legend-value highlight-green">€200k</span>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:var(--accent-amber);"></div>
+                  <span class="legend-label">To be Raised</span>
+                  <span class="legend-value highlight-amber">€250k</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="anim-up anim-up-d3" style="display:flex;flex-direction:column;gap:16px;">
+            <div class="stat-card" style="text-align:center;padding:32px;">
+              <div style="font-size:13px;color:var(--text-dim);margin-bottom:8px;">Funding Secured</div>
+              <div class="stat-number highlight-green">44%</div>
+              <div class="stat-sublabel" style="margin-top:8px;">EUR 200,000 from Energy and Environment Partnership under the Nordic Development Fund</div>
+            </div>
+            <div class="stat-card" style="text-align:center;padding:32px;border-color:var(--accent-amber);background:var(--accent-amber-dim);">
+              <div style="font-size:13px;color:var(--text-dim);margin-bottom:8px;">Funding Gap</div>
+              <div class="stat-number highlight-amber">€250k</div>
+              <div class="stat-sublabel" style="margin-top:8px;">Remaining amount to be raised to reach full deployment</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 24: EMPLOYMENT & STRATEGIC IMPACT -->
+  <div class="slide" data-chapter="Funding & Impact">
+    <div class="slide-inner">
+      <div class="label anim-up">Employment & Strategic Impact</div>
+      <h2 class="slide-title anim-up anim-up-d1">Jobs & <span class="highlight-green">Scalable Impact</span></h2>
+      <div class="stats-grid cols-2 anim-up anim-up-d2" style="margin-top:32px;max-width:600px;">
+        <div class="stat-card" style="text-align:center;padding:36px;">
+          <div class="stat-number highlight-blue">10</div>
+          <div class="stat-label">Construction jobs</div>
+        </div>
+        <div class="stat-card" style="text-align:center;padding:36px;">
+          <div class="stat-number highlight-green">40</div>
+          <div class="stat-label">Seasonal operational jobs</div>
+        </div>
+      </div>
+      <div class="anim-up anim-up-d3" style="margin-top:36px;">
+        <h3 style="font-size:18px;font-weight:600;margin-bottom:20px;">Strategic Impact — the pilot will demonstrate a scalable model that:</h3>
+        <div class="pain-list">
+          <div class="pain-item"><span class="pain-icon">📈</span><p><strong style="color:var(--text-primary)">Strengthens farmer economics</strong> through integrated energy, farming and processing</p></div>
+          <div class="pain-item"><span class="pain-icon">🏭</span><p><strong style="color:var(--text-primary)">Lowers barriers to rural agroprocessing</strong> through containerisation and embedded energy</p></div>
+          <div class="pain-item"><span class="pain-icon">☀️</span><p><strong style="color:var(--text-primary)">Enables RE developers</strong> to work productively on agricultural land during development cycles</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 25: WHAT THIS WILL PROVE -->
+  <div class="slide" data-chapter="What This Will Prove">
+    <div class="bg-glow" style="width:600px;height:600px;background:var(--accent-green);top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up">What This Pilot Will Prove</div>
+      <h1 class="section-title anim-up anim-up-d1" style="max-width:800px;margin:0 auto;">Four Proofs of <span class="highlight-green">Concept</span></h1>
+      <div class="stats-grid cols-2 anim-up anim-up-d2" style="margin-top:40px;max-width:900px;margin-left:auto;margin-right:auto;text-align:left;">
+        <div class="stat-card" style="padding:28px;border-left:3px solid var(--accent-green);">
+          <h3 style="font-size:16px;font-weight:600;color:var(--accent-green);margin-bottom:8px;">For Farmers</h3>
+          <p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">Higher value per hectare through integrated energy, farming and processing.</p>
+        </div>
+        <div class="stat-card" style="padding:28px;border-left:3px solid var(--accent-amber);">
+          <h3 style="font-size:16px;font-weight:600;color:var(--accent-amber);margin-bottom:8px;">For Agroprocessors</h3>
+          <p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">Viability when capex is modularised and energy costs are reduced.</p>
+        </div>
+        <div class="stat-card" style="padding:28px;border-left:3px solid var(--accent-blue);">
+          <h3 style="font-size:16px;font-weight:600;color:var(--accent-blue);margin-bottom:8px;">For RE Developers</h3>
+          <p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">Land can remain productive during long project development cycles.</p>
+        </div>
+        <div class="stat-card" style="padding:28px;border-left:3px solid var(--accent-violet);">
+          <h3 style="font-size:16px;font-weight:600;color:var(--accent-violet);margin-bottom:8px;">For South Africa</h3>
+          <p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">Agrivoltaics is a practical response to both policy pressure and grid geography.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 26: CLOSING -->
+  <div class="slide" data-chapter="What This Will Prove">
+    <div class="bg-glow" style="width:700px;height:700px;background:var(--accent-green);top:-150px;right:-200px;"></div>
+    <div class="bg-glow" style="width:400px;height:400px;background:var(--accent-amber);bottom:-100px;left:10%;"></div>
+    <div class="slide-inner" style="text-align:center;">
+      <div class="label anim-up">Umbane Energy Investments</div>
+      <h1 class="hero anim-up anim-up-d1"><span class="highlight-green">Invest</span> in the Model<br>That Works for All</h1>
+      <p class="subtitle anim-up anim-up-d2" style="margin:28px auto 0;text-align:center;max-width:640px;">A scalable, commercially integrated approach to agrivoltaics that strengthens farmers, enables processors and aligns developers with agricultural policy.</p>
+      <div class="anim-up anim-up-d3" style="margin-top:48px;display:flex;gap:20px;justify-content:center;flex-wrap:wrap;">
+        <div style="padding:16px 28px;background:var(--accent-green-dim);border:1px solid var(--accent-green);border-radius:10px;">
+          <div style="font-size:24px;font-weight:700;color:var(--accent-green);">€250,000</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Funding Gap</div>
+        </div>
+        <div style="padding:16px 28px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;">
+          <div style="font-size:24px;font-weight:700;">50 Jobs</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Employment Created</div>
+        </div>
+        <div style="padding:16px 28px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;">
+          <div style="font-size:24px;font-weight:700;">Limpopo</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Tlhabine Village, Mopani District</div>
+        </div>
+      </div>
+      <p class="anim-up anim-up-d4" style="margin-top:36px;font-size:14px;color:var(--text-dim);">June 2026 – May 2028 &nbsp;·&nbsp; Umbane Energy Investments (Pty) Ltd</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAV ARROWS -->
+<div class="nav-arrows">
+  <button class="nav-btn" onclick="prevSlide()">←</button>
+  <button class="nav-btn" onclick="nextSlide()">→</button>
+</div>
+
+<script>
+// CHAPTER DEFINITIONS
+const chapters = [
+  { name: 'Title', icon: '01' },
+  { name: 'Why This Matters', icon: '02' },
+  { name: 'The Core Challenge', icon: '03' },
+  { name: 'Our Solution', icon: '04' },
+  { name: 'Pilot Configuration', icon: '05' },
+  { name: 'Commercial Logic', icon: '06' },
+  { name: 'Farmer Value', icon: '07' },
+  { name: 'Funding & Impact', icon: '08' },
+  { name: 'What This Will Prove', icon: '09' }
+];
+
+const slides = document.querySelectorAll('.slide');
+let currentSlide = 0;
+const totalSlides = slides.length;
+
+document.getElementById('total-num').textContent = totalSlides;
+
+// BUILD CHAPTER NAV
+const chapterList = document.getElementById('chapter-list');
+chapters.forEach((ch, i) => {
+  const div = document.createElement('div');
+  div.className = 'chapter-item';
+  div.innerHTML = `<span class="chapter-num">${ch.icon}</span>${ch.name}`;
+  div.addEventListener('click', () => {
+    // Find first slide of this chapter
+    for (let s = 0; s < slides.length; s++) {
+      if (slides[s].dataset.chapter === ch.name) {
+        goToSlide(s);
+        break;
+      }
+    }
+  });
+  chapterList.appendChild(div);
+});
+
+function updateChapterHighlight() {
+  const currentChapter = slides[currentSlide].dataset.chapter;
+  const items = chapterList.querySelectorAll('.chapter-item');
+  items.forEach((item, i) => {
+    item.classList.toggle('active', chapters[i].name === currentChapter);
+  });
+}
+
+function goToSlide(index) {
+  if (index < 0 || index >= totalSlides || index === currentSlide) return;
+  const direction = index > currentSlide ? 'forward' : 'back';
+
+  // Remove old animations
+  slides[currentSlide].querySelectorAll('.anim-up').forEach(el => {
+    el.style.opacity = '0';
+  });
+
+  slides[currentSlide].classList.remove('active');
+  slides[currentSlide].classList.add(direction === 'forward' ? 'exit-left' : '');
+  setTimeout(() => {
+    slides[currentSlide].classList.remove('exit-left');
+  }, 500);
+
+  currentSlide = index;
+  slides[currentSlide].classList.add('active');
+  document.getElementById('current-num').textContent = currentSlide + 1;
+
+  // Progress bar
+  const progress = ((currentSlide) / (totalSlides - 1)) * 100;
+  document.getElementById('progress-bar').style.width = progress + '%';
+
+  updateChapterHighlight();
+}
+
+function nextSlide() { goToSlide(currentSlide + 1); }
+function prevSlide() { goToSlide(currentSlide - 1); }
+
+// KEYBOARD NAV
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+    e.preventDefault();
+    nextSlide();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    prevSlide();
+  }
+});
+
+// SIDEBAR TOGGLE
+let sidebarOpen = true;
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed', !sidebarOpen);
+  document.getElementById('presentation').classList.toggle('expanded', !sidebarOpen);
+}
+
+// INIT
+slides[0].classList.add('active');
+updateChapterHighlight();
+</script>
+</body>
+</html>
